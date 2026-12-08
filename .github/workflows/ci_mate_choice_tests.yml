@@ -14,9 +14,9 @@ jobs:
       matrix:
         include:
           - label: tests-only (expect IsUniform to fail)
-            ref: 7e14bbf8
+            ref: 7e14bbf81f012b1e3e4072b9c5ea827e075960a0
           - label: tests + fix (expect pass)
-            ref: 24e715b7
+            ref: 24e715b734bd15f729e08754ddb605eb156f1c57
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
