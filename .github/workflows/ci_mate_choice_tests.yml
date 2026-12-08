@@ -28,13 +28,15 @@ jobs:
           cat > run_tests.sh <<'EOS'
           #!/bin/bash
           cd componentTests
-          rc=0
-          for suite in VectorPopulationTest VectorPopulationIndividualTest VectorCohortMaleTest PrngTest; do
-            echo "===== $suite"
-            ../build/x64/Release/componentTests/componentTests $suite || rc=1
-          done
+          timeout 2400 ../build/x64/Release/componentTests/componentTests > ../all_tests.log 2>&1
+          rc=$?
+          echo "exit code $rc"
+          grep -a -E 'ERROR: Failure|mate-fractions|^(SUCCESS|FAILURE)' ../all_tests.log | sort | uniq
           exit $rc
           EOS
+          # CI only: print the three observed fractions so they can be quoted
+          sed -i 's|^        // the standard deviation of each fraction is about 0.002|        printf( "mate-fractions %f %f %f\\n", double(num_selected[0])/num_selections, double(num_selected[1])/num_selections, double(num_selected[2])/num_selections );|' componentTests/VectorPopulationTest.cpp
+          grep -n 'mate-fractions' componentTests/VectorPopulationTest.cpp
           chmod +x run_tests.sh
       - name: Add safety exceptions to git commands
         uses: docker://ghcr.io/emod-hub/emod-ubuntu-buildenv:latest
@@ -44,7 +46,7 @@ jobs:
         uses: docker://ghcr.io/emod-hub/emod-ubuntu-buildenv:latest
         with:
           args: "scons --Release --jobs=4"
-      - name: Run vector unit test suites
+      - name: Run all unit tests
         uses: docker://ghcr.io/emod-hub/emod-ubuntu-buildenv:latest
         with:
           args: "bash run_tests.sh"
