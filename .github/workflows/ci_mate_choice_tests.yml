@@ -1,0 +1,50 @@
+name: CI - mate-choice unit tests (fork only, not for upstream)
+
+on:
+  push:
+    branches: [ 'ci/mate-choice-tests' ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: tests-only (expect IsUniform to fail)
+            ref: 7e14bbf8
+          - label: tests + fix (expect pass)
+            ref: 24e715b7
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+      - name: Write test script
+        run: |
+          cat > run_tests.sh <<'EOS'
+          #!/bin/bash
+          cd componentTests
+          rc=0
+          for suite in VectorPopulationTest VectorPopulationIndividualTest VectorCohortMaleTest PrngTest; do
+            echo "===== $suite"
+            ../build/x64/Release/componentTests/componentTests $suite || rc=1
+          done
+          exit $rc
+          EOS
+          chmod +x run_tests.sh
+      - name: Add safety exceptions to git commands
+        uses: docker://ghcr.io/emod-hub/emod-ubuntu-buildenv:latest
+        with:
+          args: "git config --global --add safe.directory *"
+      - name: Build everything (includes componentTests)
+        uses: docker://ghcr.io/emod-hub/emod-ubuntu-buildenv:latest
+        with:
+          args: "scons --Release --jobs=4"
+      - name: Run vector unit test suites
+        uses: docker://ghcr.io/emod-hub/emod-ubuntu-buildenv:latest
+        with:
+          args: "bash run_tests.sh"
